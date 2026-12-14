@@ -1,12 +1,14 @@
 # 电源遥测缺帧回放与能量估算
 
-[![Verify MATLAB exports](https://github.com/chengmiao2005/Power-Telemetry-Replay/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/chengmiao2005/Power-Telemetry-Replay/actions/workflows/check.yml)　[English](README.en.md) · [离线演示](docs/index.html) · [MATLAB 源码](matlab/replay_energy.m) · [Python 回放](tests/replay_csv.py) · [数据格式](docs/method.md)
+[![Verify MATLAB exports](https://github.com/chengmiao2005/Power-Telemetry-Replay/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/chengmiao2005/Power-Telemetry-Replay/actions/workflows/check.yml)　**[在线演示](https://chengmiao2005.github.io/Power-Telemetry-Replay/)** · [English](README.en.md) · [MATLAB 源码](matlab/replay_energy.m) · [Python 回放](tests/replay_csv.py) · [数据格式](docs/method.md)
 
 **只丢 2% 的帧，能量会算错多少？** 在这段合成记录中，丢掉稳态的 20 ms，线性插值恰好正确。缺口若覆盖整个负载脉冲，估算值就会从 **12.696 J 降至 12.000 J，低估 5.48%**。把缺口向前移 20 ms，结果又会变成高估。
 
-![上图为缺失的负载脉冲，下图为同样长的缺口移到不同位置后产生的能量误差](docs/gap_effect.svg)
+[![上图为缺失的负载脉冲，下图为同样长的缺口移到不同位置后产生的能量误差](docs/gap_effect.svg)](https://chengmiao2005.github.io/Power-Telemetry-Replay/)
 
-下载 [docs/index.html](docs/index.html) 后用浏览器打开，拖动缺口或点击曲线。取消勾选“缺口真值”，就能只看接收端能拿到的数据和插值结果。图中下半部分展示 400–500 ms 内的 101 个起点。[查看全部扫描](docs/sweep.csv)
+**对比波形**　[稳态缺帧](https://chengmiao2005.github.io/Power-Telemetry-Replay/#start=100&gap=20) · [紧邻上升沿](https://chengmiao2005.github.io/Power-Telemetry-Replay/#start=430&gap=20) · [完全遮住脉冲](https://chengmiao2005.github.io/Power-Telemetry-Replay/#start=450&gap=20) · [隐藏缺口真值](https://chengmiao2005.github.io/Power-Telemetry-Replay/#start=450&gap=20&truth=0)
+
+图中下半部分展示 400–500 ms 内的 101 个起点。[完整扫描表](docs/sweep.csv)包含所有位置。在线演示支持拖动缺口、点击曲线和复制地址分享当前场景。也可下载 [HTML 文件](docs/index.html) 在本地打开。
 
 ## 一个脉冲，两种方向的误差
 

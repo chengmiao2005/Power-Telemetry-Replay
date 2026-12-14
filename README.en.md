@@ -1,10 +1,10 @@
 # Power Telemetry Replay
 
-[简体中文](README.md) · [Offline demo](docs/index.html) · [Sweep results](docs/summary.csv)
+[简体中文](README.md) · **[Interactive demo](https://chengmiao2005.github.io/Power-Telemetry-Replay/)** · [Offline HTML](docs/index.html) · [Sweep results](docs/summary.csv)
 
 **Can losing 2% of the samples hide a load transient?** A synthetic one-second trace draws 12 W except for a 46.8 W pulse at 450–469 ms. The true energy is **12.696 J**. Move a single 20 ms gap and the error changes sign.
 
-![A 20 ms gap hides the entire pulse. The lower plot shows how interpolation error varies with the gap start time.](docs/gap_effect.svg)
+[![A 20 ms gap hides the entire pulse. The lower plot shows how interpolation error varies with the gap start time.](docs/gap_effect.svg)](https://chengmiao2005.github.io/Power-Telemetry-Replay/)
 
 | Missing samples | Energy after linear interpolation | Error |
 | --- | ---: | ---: |
@@ -37,7 +37,7 @@ matlab -batch "addpath('tests'); test_matlab; run_replay"
 python tests/check_results.py --fresh
 ```
 
-Open the downloaded HTML file directly in a browser. Only the [demo regression tests](tests/demo.test.cjs) require Node.js. They compare the JavaScript calculations with every [sweep row](docs/sweep.csv).
+Use the interactive page or open the downloaded HTML file directly in a browser. Only the [demo regression tests](tests/demo.test.cjs) require Node.js. They compare the JavaScript calculations with every [sweep row](docs/sweep.csv).
 
 ```sh
 node --test tests/demo.test.cjs
