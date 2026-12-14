@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>电源遥测缺帧回放 · Power Telemetry Replay</title>
+<style>
+:root{color-scheme:light;--ink:#132d44;--sub:#536b7d;--line:#dbe4e9;--teal:#007b73;--soft:#e4f5f1;--hot:#ba451f}
+*{box-sizing:border-box}
+body{margin:0;background:#f5f7fa;color:var(--ink);font:15px/1.6 system-ui,"PingFang SC","Microsoft YaHei",sans-serif}
+main,header>div{width:min(1100px,94%);margin:auto}
+header{background:#122c43;color:white}
+.bar,.brand,.heading,.controls,.legend,.row,.presets,.input-row,.mark{display:flex;align-items:center;gap:12px}
+.bar,.heading,.row,.mark{justify-content:space-between}
+.bar{min-height:54px;font-size:14px}
+.brand{font-weight:650;letter-spacing:.2px}
+.bar small{color:#bcd3df;font-size:13px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(25px,3vw,34px);line-height:1.3;letter-spacing:.02em}
+h2{font-size:16px}
+.heading{margin:24px 0 18px;flex-wrap:wrap}
+.heading p{margin-top:5px;color:var(--sub);font-size:14px}
+button,input{font:inherit;color:inherit;accent-color:var(--teal)}
+button{border:1px solid #cbd8df;background:white;border-radius:7px;font-weight:600;cursor:pointer;min-height:36px;padding:6px 12px;font-size:14px;transition:background .12s}
+button:hover{background:#e9f6f3;color:#00625d}
+button[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:white}
+button:disabled{opacity:.35;cursor:default}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #4994d1;outline-offset:3px}
+.presets{gap:6px;flex-wrap:wrap}
+.panel{background:white;border:1px solid var(--line);border-radius:14px;box-shadow:0 2px 3px #11345005}
+.workspace{display:grid;grid-template-columns:minmax(0,1fr) 306px}
+.chart{min-width:0;padding:20px 24px 14px}
+.legend{flex-wrap:wrap;gap:8px 17px;font-size:13px;color:var(--sub);margin-top:8px}
+.legend span{display:inline-flex;gap:6px;align-items:center}
+.legend i{width:20px;border-top:3px solid var(--teal)}
+.legend .hidden-line{border-top:2px dashed #516e87}
+.legend .interpolated{border-color:#da5828}
+.legend input{vertical-align:middle;margin:0 5px 0 0}
+.legend label{cursor:pointer}
+#plot{display:block;width:100%;height:224px;touch-action:pan-y;cursor:ew-resize}
+.axis{fill:#536b7d;font:12px system-ui,sans-serif}
+.grid{stroke:#dfe7ec;stroke-width:1}
+.note,.muted,footer{font-size:13px;color:var(--sub)}
+#view{color:var(--sub);font-weight:500;font-size:13px}
+.controls{padding:20px 22px;border-left:1px solid var(--line);align-items:stretch;flex-direction:column;gap:13px}
+.reset{font-size:13px;border:0;padding:0;min-height:24px;color:var(--teal)}
+label,.label{font-size:14px;font-weight:550}
+.lengths{display:grid;gap:6px;grid-template-columns:repeat(4,1fr);margin-top:7px}
+.lengths button{padding:4px 0}
+.input-row{gap:5px;font-size:14px}
+.input-row button{font-size:17px;min-width:31px;min-height:33px;padding:0}
+input[type=number]{width:62px;min-height:33px;border:1px solid #cbd8df;border-radius:6px;text-align:center;font-variant-numeric:tabular-nums;appearance:textfield}
+input[type=number]::-webkit-inner-spin-button{appearance:none}
+input[type=range]{width:100%;margin:6px 0 0;height:25px;cursor:pointer;display:block}
+.mark{font:12px/1.4 system-ui,sans-serif;color:var(--sub)}
+#missing{background:#fff3ea;color:#a43d16;font-size:14px;padding:9px 12px;border-radius:7px;font-variant-numeric:tabular-nums}
+.results{display:grid;grid-template-columns:repeat(3,1fr) 1.6fr;margin:14px 0;padding:20px 0;align-items:center}
+.metric,.interpret{padding:0 22px}
+.results>*+*{border-left:1px solid var(--line)}
+.metric strong,.interval{font-variant-numeric:tabular-nums;font-size:clamp(23px,2.6vw,31px);line-height:1.4;display:block;letter-spacing:-.02em}
+.metric span{font-size:14px;color:var(--sub)}
+.metric small{font-size:.56em;font-weight:500}
+#estimate{color:var(--teal)}
+#delta[data-error=true]{color:var(--hot)}
+.interpret{font-size:14px}
+.interpret b{display:block;color:var(--teal);font-size:15px;margin-bottom:3px}
+.policy{display:grid;grid-template-columns:1.15fr 1fr;align-items:center;gap:18px;padding:17px 22px}
+.policy h2{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#limited{font-weight:600;background:var(--soft);color:#00645c;border-radius:5px;padding:2px 8px;font-size:14px}
+#limited[data-off=true]{background:#fff0e6;color:#a43d16}
+#why{font-size:14px;color:var(--sub);margin-top:5px}
+.interval{font-weight:650;font-size:21px}
+.bounds{padding-left:24px;border-left:1px solid var(--line)}
+details{font-size:14px;padding:14px 0 24px;color:var(--sub)}
+summary{cursor:pointer;font-weight:600;color:var(--ink)}
+details p{margin-top:7px}
+@media(max-width:880px){
+ .workspace{grid-template-columns:minmax(0,1fr) 268px}
+ .chart,.controls{padding:16px}
+ .results{grid-template-columns:repeat(3,1fr);gap:13px 0;padding:15px 0}
+ .interpret{grid-column:1/-1;border:0!important}
+ .interpret b{display:inline;margin-right:8px}
+ .metric,.interpret{padding:0 15px}
+ .policy{padding:15px}
+}
+@media(max-width:720px){
+ .workspace,.policy{grid-template-columns:minmax(0,1fr)}
+ .bar small{display:none}
+ .bar{min-height:45px}
+ .heading{margin:15px 0}
+ .heading p{font-size:13px}
+ .chart,.controls{padding:13px 14px}
+ .controls{border:0;border-top:1px solid var(--line);gap:9px}
+ .bounds{border-left:0;padding:9px 0 0;border-top:1px solid var(--line)}
+ .policy{gap:9px}
+ .presets{display:grid;width:100%;grid-template-columns:repeat(3,minmax(0,1fr))}
+ .presets button{padding:5px 0;font-size:13px}
+ .legend{font-size:12px;gap:7px 10px}
+ .legend i{width:14px}
+ #plot{height:196px}
+ .metric{padding:0 7px;text-align:center}
+ .metric strong{font-size:clamp(16px,5vw,24px)}
+ .metric span{font-size:12px}
+ .metric small{font-size:.68em}
+ .input-row button{min-height:37px;min-width:37px}
+}
+</style>
+</head>
+<body>
+<header><div class="bar">
+  <div class="brand">
+    <svg width="32" height="26" viewBox="0 0 32 26" aria-hidden="true"><path d="M1 18H9V6H21V18H31" fill="none" stroke="#62e5d0" stroke-width="2.7" stroke-linejoin="round"/><circle cx="21" cy="6" r="3" fill="#fff"/></svg>
+    Power Telemetry Replay
+  </div>
+  <small>合成波形　·　1 kHz 采样　·　1,000 帧</small>
+</div></header>
+<main>
+  <div class="heading">
+    <div><h1>电源遥测缺帧回放</h1><p>移动缺口，观察丢失同样多的样本为何会高估或低估能量。</p></div>
+    <div class="presets" role="group" aria-label="快速选择场景">
+      <button data-case="steady">稳态缺帧</button><button data-case="rise">紧邻上升沿</button><button data-case="hidden">完整遮蔽</button>
+    </div>
+  </div>
+  <section class="panel workspace" aria-label="合成波形与参数">
+    <div class="chart">
+      <div class="row"><h2>负载功率 <span class="muted">/ W</span></h2><span id="view"></span></div>
+      <div class="legend">
+        <span><i></i>收到的样本</span>
+        <span><i class="interpolated"></i>线性插值</span>
+        <label><input id="truth" type="checkbox" checked><span><i class="hidden-line"></i>缺口真值</span></label>
+      </div>
+      <svg id="plot" role="img" aria-label="合成负载曲线与缺口"></svg>
+      <p class="note">合成记录共 1 秒。第 450 至 469 ms 的功率为 46.8 W，其余时间为 12 W。</p>
+    </div>
+    <div class="controls">
+      <div class="row"><h2>缺帧设置</h2><button class="reset" id="reset">恢复默认</button></div>
+      <div><span class="label" id="duration">缺口长度</span>
+        <div class="lengths" role="group" aria-labelledby="duration">
+          <button data-gap="1">1 ms</button><button data-gap="3">3 ms</button><button data-gap="4">4 ms</button><button data-gap="20">20 ms</button>
+        </div>
+      </div>
+      <div><div class="row">
+        <label for="start">起点 (ms)</label>
+        <div class="input-row"><button id="prev" aria-label="提前一毫秒">−</button><input type="number" id="start" min="0" max="980" step="1" value="450" inputmode="numeric"><button id="next" aria-label="推后一毫秒">+</button></div>
+      </div>
+      <input type="range" min="0" max="980" step="1" value="450" id="slider" aria-label="调整缺口起点，单位毫秒">
+      <div class="mark"><span>0 ms</span><span id="end">980 ms</span></div>
+      </div>
+      <output id="missing" for="slider start"></output>
+      <p class="note">点击波形可定位缺口起点，也可用方向键逐毫秒微调滑块。</p>
+    </div>
+  </section>
+  <section class="panel results" aria-label="一秒总能量与相对误差" aria-live="polite">
+    <div class="metric"><span>完整记录</span><strong>12.696 <small>J</small></strong></div>
+    <div class="metric"><span>线性插值</span><strong id="estimate"></strong></div>
+    <div class="metric"><span>相对误差</span><strong id="delta"></strong></div>
+    <div class="interpret"><b id="effect"></b><span id="explain"></span></div>
+  </section>
+  <section class="panel policy">
+    <div>
+      <h2>限长插值 · 3 ms <span id="limited"></span></h2>
+      <p id="why"></p>
+    </div>
+    <div class="bounds">
+      <span class="muted">仅根据收到的样本推算的能量范围</span>
+      <output class="interval" id="bounds"></output>
+      <p class="note">假设有效读数准确，缺失时段的功率在 0 至 75 W 之间。</p>
+    </div>
+  </section>
+  <details>
+    <summary>查看计算过程和模型边界</summary>
+    <p id="working"></p>
+    <p id="limits"></p>
+    <p>每一帧代表 1 ms 内的恒定功率。只用缺口两端收到的功率做线性插值，遇到首尾缺帧不做外推。虚线显示的完整波形仅供评估，隐藏它不改变计算结果。3 ms 为本例设定的门限，即使允许插值也可能产生误差。</p>
+    <p>本页在浏览器中按合成模型重算，未读取实测数据。仓库的 docs/sweep.csv 保存了相同四种缺口长度下全部 3,976 个位置的 MATLAB 结果。</p>
+  </details>
+</main>
+<script>
+'use strict';
+// Each frame is one millisecond. The reference signal is used only to
+// simulate received samples, display the gap truth and score estimates.
+const frames = Array.from({length:1000}, (_,t) => t >= 450 && t < 470 ? 46.8 : 12);
+const truthJ = 12.696;
+function replay(start, gap) {
+  const end = start + gap, a = frames[start-1], b = frames[end];
+  const valid = start > 0 && end < frames.length;
+  let observed = 0;
+  for (let t=0; t<frames.length; t++) {
+    if (t<start || t>=end) observed += Math.round(10*frames[t]);
+  }
+  observed /= 10000;
+  const filled = valid ? Array.from({length:gap}, (_,i) => a+(b-a)*(i+1)/(gap+1)) : [];
+  const all = valid ? observed + filled.reduce((s,v)=>s+v,0)/1000 : null;
+  const error = valid ? all-truthJ : null;
+  return {start, end, gap, a, b, valid, observed, filled, all,
+    short:gap<=3 ? all : null, upper:observed + gap*0.075,
+    error:valid && Math.abs(error)<1e-10 ? 0 : error};
+}
+
+const $ = id => document.getElementById(id);
+const plot = $('plot');
+const J = n => n.toFixed(4).replace(/(\.\d{3})0$/, '$1');
+let sample = replay(450,20), position;
+
+function chart() {
+  const {start,end,gap,filled,valid} = sample;
+  const width = plot.clientWidth, height = plot.clientHeight;
+  if (!width || !height) return;
+  const left=39, right=width-15, bottom=height-31;
+  // Always show the current gap and the pulse, with a minimum 100 ms window.
+  const span = Math.max(100,Math.max(end,470)-Math.min(start,450)+46);
+  const first = Math.max(0,Math.min(1000-span,
+    Math.floor((Math.min(start,450)+Math.max(end,470)-span)/2)));
+  const last=first+span;
+  const x = t => left+(right-left)*(t-first)/span;
+  const y = p => bottom-(bottom-39)*p/52;
+  position = px => Math.round(first+(px-left)*span/(right-left));
+  const lines=[];
+  const push = s => lines.push(s);
+  const text = (x,y,body,anchor='middle',color='#536b7d') =>
+    push(`<text x="${x}" y="${y}" text-anchor="${anchor}" font-size="12" fill="${color}">${body}</text>`);
+  $('view').textContent = first+'–'+last+' ms';
+  plot.setAttribute('viewBox',`0 0 ${width} ${height}`);
+  plot.setAttribute('aria-label',`波形从 ${first} 到 ${last} 毫秒。缺口从 ${start} 毫秒开始，长 ${gap} 毫秒。`);
+  const l=x(start), r=x(end), mid=(l+r)/2;
+  push(`<rect x="${l}" y="29" width="${Math.max(1,r-l)}" height="${bottom-29}" fill="#feebdf"/>`);
+  for (const p of [0,12,30,46.8]){
+    push(`<path class="grid" d="M${left} ${y(p)}H${right}"/>`);
+    text(left-8,y(p)+4,p,'end');
+  }
+  const ticks=[5,10,20,25,50,100,200,250,500].find(t=>t*(right-left)/span>=48);
+  for(let t=Math.ceil(first/ticks)*ticks;t<=last;t+=ticks) {
+    push(`<path class="grid" d="M${x(t)} 32V${bottom}"/>`);
+    text(x(t),bottom+20,t);
+  }
+  for(const xp of [l,r])
+    push(`<path d="M${xp} 29V${bottom}" stroke="#ca602d" stroke-dasharray="3 3"/>`);
+  text(Math.max(left+27,Math.min(right-30,mid)),20,`缺 ${gap} ms`,'middle','#ad3c19');
+  // Draw the actual frame intervals as steps. No diagonal transitions at
+  // the edges of a gap, and never connect two disjoint observed segments.
+  function steps(from,to,at,color,style='') {
+    if(to<=from) return;
+    let d=`M${x(from)} ${y(at(from))}`;
+    for(let t=from+1;t<to;t++) if(at(t)!==at(t-1)) d+=`H${x(t)}V${y(at(t))}`;
+    push(`<path d="${d}H${x(to)}" fill="none" stroke="${color}" stroke-width="2.8" ${style}/>`);
+  }
+  steps(first,start,t=>frames[t],'#007b73');
+  steps(end,last,t=>frames[t],'#007b73');
+  if($('truth').checked) {
+    // The reference curve includes jumps at either edge of a gap.
+    steps(Math.max(first,start-1),Math.min(last,end+1),t=>frames[t],'#516e87','stroke-dasharray="5 4"');
+  }
+  if(valid) steps(start,end,t=>filled[t-start],'#da5828');
+  for (const [at,power] of [[l,frames[start-1]],[r,frames[end]]]){
+    if(power!==undefined)push(`<circle cx="${at}" cy="${y(power)}" r="3.2" stroke="#007b73" stroke-width="2" fill="white"/>`);
+  }
+  plot.innerHTML=lines.join('');
+}
+
+function update(start, gap) {
+  const max = 1000-gap;
+  start = Math.min(max,Math.max(0, Math.round(start)));
+  sample = replay(start,gap);
+  const {end,a,b,valid,all,error,short,observed,upper}=sample;
+  $('start').max=$('slider').max=max;
+  $('start').value=$('slider').value=start;
+  $('prev').disabled=start===0;
+  $('next').disabled=start===max;
+  $('end').textContent=max+' ms';
+  $('missing').textContent=(gap===1?start:`${start}–${end-1}`)+` ms　缺失 ${(gap/10).toFixed(1)}%`;
+  const cases={steady:100,rise:450-gap,hidden:450};
+  document.querySelectorAll('[data-gap]').forEach(el=>
+    el.setAttribute('aria-pressed',String(+el.dataset.gap===gap)));
+  document.querySelectorAll('[data-case]').forEach(el=>{
+    const key=el.dataset.case;
+    el.setAttribute('aria-pressed',String(start===cases[key]&&(key!=='hidden'||gap===20)));
+    el.onclick=()=>update(cases[key],key==='hidden'?20:gap);
+  });
+  $('estimate').innerHTML=valid?J(all)+' <small>J</small>':'—';
+  $('delta').dataset.error=String(valid&&error!==0);
+  $('delta').textContent=valid?(error<0?'−':error>0?'+':'')+(100*Math.abs(error)/truthJ).toFixed(2)+'%':'—';
+  $('effect').textContent=!valid?'缺少一侧的读数':error===0?'恰好还原总能量':
+    (error<0?'低估 ':'高估 ')+J(Math.abs(error))+' J';
+  const hidden=start===450&&gap===20;
+  $('explain').textContent=!valid?'缺口触及记录边界，无法在两个已知样本之间插值。':
+    hidden?'整个负载脉冲都丢了。两端都是 12 W，插值无法还原中间的 46.8 W。':
+    a===b?`缺口内和两侧都是 ${a} W，按恒定功率补齐与原波形一致。`:
+    `两端为 ${a} W 和 ${b} W。插值假设功率逐渐变化，原波形却在一帧内跳变。`;
+  $('limited').dataset.off=String(short===null);
+  $('limited').textContent=short===null?'保留缺测':J(short)+' J';
+  $('why').textContent=!valid?'首尾缺口不外推，仅报告能量范围。':gap>3?
+    `${gap} ms 超过门限，保留缺口，不给出单一能量估计。`:
+    '两侧均有读数且缺口不超过 3 ms，允许插值。';
+  $('bounds').textContent=J(observed)+' – '+J(upper)+' J';
+  $('working').textContent=valid?
+    `缺口内插值功率的均值为 (${a} + ${b}) / 2 = ${(a+b)/2} W。插值总能量为 ${J(observed)} J + ${(a+b)/2} W × ${gap} ms = ${J(all)} J。`:
+    '计算插值至少需要左右各一帧有效读数。';
+  $('limits').textContent=`收到 ${1000-gap} 帧，累计 ${J(observed)} J。缺失 ${gap} ms，最多再计入 ${J(upper-observed)} J。范围只依赖有效观测和功率上下限。`;
+  chart();
+}
+$('slider').oninput=e=>update(+e.target.value,sample.gap);
+$('start').onchange=e=>update(e.target.value===''?sample.start:+e.target.value,sample.gap);
+$('start').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
+$('prev').onclick=()=>update(sample.start-1,sample.gap);
+$('next').onclick=()=>update(sample.start+1,sample.gap);
+$('reset').onclick=()=>{$('truth').checked=true;update(450,20)};
+$('truth').onchange=chart;
+document.querySelectorAll('[data-gap]').forEach(el=>el.onclick=()=>update(sample.start,+el.dataset.gap));
+plot.onclick=e=>{if(position)update(position(e.clientX-plot.getBoundingClientRect().left),sample.gap)};
+if(window.ResizeObserver)new ResizeObserver(chart).observe(plot);
+else window.addEventListener('resize',chart);
+update(450,20);
+</script>
+</body>
+</html>

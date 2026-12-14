@@ -1,0 +1,23 @@
+name: Verify MATLAB exports
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  python-checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Run independent calculation tests
+        run: python3 -B -m unittest discover -s tests -v
+      - name: Replay the example CSV without MATLAB
+        run: python3 -B tests/replay_csv.py examples/mixed_capture.csv --samples 32
+      - name: Check all published MATLAB data and the chart
+        run: python3 -B tests/check_results.py
+      - name: Compare the offline demo against every published sweep row
+        run: node --test tests/demo.test.cjs
